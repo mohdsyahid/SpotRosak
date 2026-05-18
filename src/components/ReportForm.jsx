@@ -61,9 +61,10 @@ export default function ReportForm({ onClose, onSuccess, userLocation }) {
       // Upload image
       if (imageFile) {
         const ext = imageFile.name.split('.').pop().toLowerCase() || 'jpg';
-        const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+        // No subfolder — upload terus ke root bucket
+        const fileName = `${Date.now()}.${ext}`;
 
-        const { data: uploadData, error: uploadError } = await supabase.storage
+        const { error: uploadError } = await supabase.storage
           .from('report-images')
           .upload(fileName, imageFile, {
             contentType: imageFile.type || 'image/jpeg',
@@ -75,7 +76,7 @@ export default function ReportForm({ onClose, onSuccess, userLocation }) {
           throw new Error('Gagal upload gambar: ' + uploadError.message);
         }
 
-        // Build public URL manually — most reliable way
+        // Build public URL — root bucket, no subfolder
         image_url = `${SUPABASE_URL}/storage/v1/object/public/report-images/${fileName}`;
       }
 
