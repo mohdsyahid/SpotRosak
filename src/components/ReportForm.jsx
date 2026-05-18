@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
-import { MapPin, X, Camera, Loader } from 'lucide-react';
+import { MapPin, X, Camera, Map } from 'lucide-react';
 import { supabase } from '../supabaseClient';
+import LocationPicker from './LocationPicker';
 
 const CATEGORIES = [
   { id: 'jalan', label: 'Jalan Rosak', icon: '🛣️' },
@@ -8,6 +9,8 @@ const CATEGORIES = [
   { id: 'papan_tanda', label: 'Papan Tanda', icon: '🪧' },
   { id: 'lain', label: 'Lain-lain', icon: '⚠️' },
 ];
+
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
 export default function ReportForm({ onClose, onSuccess, userLocation }) {
   const [category, setCategory] = useState('');
@@ -17,11 +20,17 @@ export default function ReportForm({ onClose, onSuccess, userLocation }) {
   const [location, setLocation] = useState(userLocation || null);
   const [gettingLocation, setGettingLocation] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [showLocationPicker, setShowLocationPicker] = useState(false);
   const fileRef = useRef();
 
   const handleImage = (e) => {
     const file = e.target.files[0];
     if (!file) return;
+    // Resize/compress if too large (>5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      alert('Gambar terlalu besar. Sila pilih gambar kurang dari 5MB.');
+      return;
+    }
     setImageFile(file);
     setImagePreview(URL.createObjectURL(file));
   };
@@ -43,29 +52,31 @@ export default function ReportForm({ onClose, onSuccess, userLocation }) {
 
   const handleSubmit = async () => {
     if (!category) return alert('Sila pilih kategori kerosakan.');
-    if (!location) return alert('Sila aktifkan lokasi GPS anda.');
+    if (!location) return alert('Sila aktifkan lokasi GPS atau pin lokasi anda.');
 
     setSubmitting(true);
     try {
       let image_url = null;
 
-      // Upload image if any
+      // Upload image
       if (imageFile) {
-        const ext = imageFile.name.split('.').pop().toLowerCase();
-        const fileName = `public/${Date.now()}.${ext}`;
-        const { error: uploadError } = await supabase.storage
+        const ext = imageFile.name.split('.').pop().toLowerCase() || 'jpg';
+        const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+
+        const { data: uploadData, error: uploadError } = await supabase.storage
           .from('report-images')
           .upload(fileName, imageFile, {
-            contentType: imageFile.type,
-            upsert: false,
+            contentType: imageFile.type || 'image/jpeg',
+            upsert: true,
           });
 
-        if (uploadError) throw uploadError;
+        if (uploadError) {
+          console.error('Upload error:', uploadError);
+          throw new Error('Gagal upload gambar: ' + uploadError.message);
+        }
 
-        const { data: urlData } = supabase.storage
-          .from('report-images')
-          .getPublicUrl(fileName);
-        image_url = urlData.publicUrl;
+        // Build public URL manually — most reliable way
+        image_url = `${SUPABASE_URL}/storage/v1/object/public/report-images/${fileName}`;
       }
 
       // Insert report
@@ -89,6 +100,19 @@ export default function ReportForm({ onClose, onSuccess, userLocation }) {
       setSubmitting(false);
     }
   };
+
+  if (showLocationPicker) {
+    return (
+      <LocationPicker
+        initialLocation={location || userLocation}
+        onConfirm={(loc) => {
+          setLocation(loc);
+          setShowLocationPicker(false);
+        }}
+        onClose={() => setShowLocationPicker(false)}
+      />
+    );
+  }
 
   return (
     <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -175,11 +199,11 @@ export default function ReportForm({ onClose, onSuccess, userLocation }) {
               Lokasi <span className="required">*</span>
             </label>
             <div className="location-box">
-              <MapPin />
+              <MapPin color={location ? 'var(--primary)' : 'var(--text-muted)'} />
               <div className="location-text">
                 {location ? (
                   <>
-                    <strong>Lokasi dikesan</strong>
+                    <strong>Lokasi dikesan ✓</strong>
                     {location.lat.toFixed(5)}, {location.lng.toFixed(5)}
                   </>
                 ) : (
@@ -187,9 +211,32 @@ export default function ReportForm({ onClose, onSuccess, userLocation }) {
                 )}
               </div>
               <button className="location-btn" onClick={getLocation} disabled={gettingLocation}>
-                {gettingLocation ? '...' : location ? 'Kemaskini' : 'Kesan GPS'}
+                {gettingLocation ? '...' : location ? 'GPS' : 'Kesan GPS'}
               </button>
             </div>
+
+            {/* Manual pin button */}
+            <button
+              onClick={() => setShowLocationPicker(true)}
+              style={{
+                width: '100%',
+                padding: '10px',
+                borderRadius: 'var(--radius-sm)',
+                border: '1.5px dashed var(--border)',
+                background: 'var(--bg)',
+                color: 'var(--secondary)',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+              }}
+            >
+              <Map size={16} />
+              {location ? 'Tukar lokasi atas peta' : 'Pin lokasi atas peta'}
+            </button>
           </div>
 
           {/* Submit */}
