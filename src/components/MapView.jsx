@@ -75,16 +75,16 @@ function UserLocationMarker({ location }) {
   return <Marker position={[location.lat, location.lng]} icon={icon} />;
 }
 
-function FlyToLocation({ location }) {
+function FlyToLocation({ location, zoom = 15 }) {
   const map = useMap();
   if (location) {
-    map.flyTo([location.lat, location.lng], 15, { duration: 1.2 });
+    map.flyTo([location.lat, location.lng], zoom, { duration: 1.5 });
   }
   return null;
 }
 
-export default function MapView({ reports, onMarkerClick, userLocation, flyTo }) {
-  // Malaysia center
+export default function MapView({ reports, onMarkerClick, userLocation, flyTo, flyToZoom }) {
+  // Malaysia center — fallback kalau GPS tak dapat
   const center = [4.2105, 108.9758];
 
   return (
@@ -99,7 +99,7 @@ export default function MapView({ reports, onMarkerClick, userLocation, flyTo })
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
 
-      {flyTo && <FlyToLocation location={flyTo} />}
+      {flyTo && <FlyToLocation location={flyTo} zoom={flyToZoom || 15} />}
       <UserLocationMarker location={userLocation} />
 
       {reports.map((report) => (

@@ -52,14 +52,18 @@ export default function App() {
     return () => supabase.removeChannel(channel);
   }, [fetchReports]);
 
-  // Get user location on mount
+  // Get user location on mount — auto fly to user location
   useEffect(() => {
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+          const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          setUserLocation(loc);
+          // Auto fly ke lokasi user bila app mula
+          setFlyTo(loc);
+          setTimeout(() => setFlyTo(null), 3000);
         },
-        () => {} // silent fail
+        () => {} // silent fail — kekal Malaysia view
       );
     }
   }, []);
