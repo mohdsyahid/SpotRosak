@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Plus, Navigation } from 'lucide-react';
+import { Plus, Navigation, Settings } from 'lucide-react';
 import { supabase } from './supabaseClient';
 import MapView from './components/MapView';
 import BottomSheet from './components/BottomSheet';
 import ReportForm from './components/ReportForm';
 import ReportDetail from './components/ReportDetail';
+import AdminPanel from './components/AdminPanel';
 import './App.css';
 
 const FILTERS = [
@@ -192,6 +193,12 @@ export default function App() {
         <ReportDetail
           report={selectedReport}
           onClose={() => setSelectedReport(null)}
+          onStatusUpdate={(id, newStatus) => {
+            setReports((prev) =>
+              prev.map((r) => (r.id === id ? { ...r, status: newStatus } : r))
+            );
+            setSelectedReport((prev) => ({ ...prev, status: newStatus }));
+          }}
         />
       )}
 

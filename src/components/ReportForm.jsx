@@ -51,11 +51,14 @@ export default function ReportForm({ onClose, onSuccess, userLocation }) {
 
       // Upload image if any
       if (imageFile) {
-        const ext = imageFile.name.split('.').pop();
-        const fileName = `${Date.now()}.${ext}`;
+        const ext = imageFile.name.split('.').pop().toLowerCase();
+        const fileName = `public/${Date.now()}.${ext}`;
         const { error: uploadError } = await supabase.storage
           .from('report-images')
-          .upload(fileName, imageFile, { contentType: imageFile.type });
+          .upload(fileName, imageFile, {
+            contentType: imageFile.type,
+            upsert: false,
+          });
 
         if (uploadError) throw uploadError;
 
