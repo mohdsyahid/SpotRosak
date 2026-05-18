@@ -1,4 +1,5 @@
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from 'react-leaflet';
+import { useEffect } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
@@ -77,9 +78,11 @@ function UserLocationMarker({ location }) {
 
 function FlyToLocation({ location, zoom = 15 }) {
   const map = useMap();
-  if (location) {
-    map.flyTo([location.lat, location.lng], zoom, { duration: 1.5 });
-  }
+  useEffect(() => {
+    if (location) {
+      map.flyTo([location.lat, location.lng], zoom, { duration: 1.5 });
+    }
+  }, [location, zoom, map]);
   return null;
 }
 

@@ -61,7 +61,6 @@ export default function App() {
           setUserLocation(loc);
           // Auto fly ke lokasi user bila app mula
           setFlyTo(loc);
-          setTimeout(() => setFlyTo(null), 3000);
         },
         () => {} // silent fail — kekal Malaysia view
       );
